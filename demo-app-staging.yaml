@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kontenerki-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Dawid0508/argocd-demo.git
+    targetRevision: HEAD
+    path: app-staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kontenerki-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
