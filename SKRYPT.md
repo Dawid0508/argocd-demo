@@ -4,9 +4,24 @@ Pełny tekst wystąpienia, zdanie po zdaniu. Tekst zwykły to to, co mówisz na 
 Tekst w nawiasach kwadratowych to wskazówka sceniczna — czego **nie** mówisz, tylko robisz.
 
 Skrócona wersja na jedną kartkę: `SCIAGA.md`. Przygotowanie sprzętu: `RUNBOOK.md`, część A.
+W razie rozbieżności w czasach obowiązuje ten plik.
 
 Całość liczy około 9 minut przy spokojnym tempie. Nie czytaj z kartki — przeczytaj to dwa
 razy wcześniej, a na scenie trzymaj przed sobą `SCIAGA.md`.
+
+---
+
+## Wymagania prowadzącego i gdzie są spełnione
+
+| Wymaganie | Punkt skryptu |
+|---|---|
+| Czas 8–10 minut | cała ścieżka: 9:00, z zapasem na pytania |
+| Demo na żywo, bez prezentacji | wszystkie punkty poza 1 i 9 dzieją się na rzutniku |
+| Jakie jest CLI | punkt 5 — osobny, najdłuższy blok z terminalem |
+| Gdzie się tego używa | punkt 2, druga połowa |
+| Jakie problemy rozwiązuje | punkt 1, domknięte w punkcie 8 |
+| Z czym to się łączy | punkt 9 |
+| Cel: zaznajomienie, nie nauczenie wszystkiego | patrz zasady niżej — nie wchodź w szczegóły konfiguracji |
 
 ---
 
@@ -15,11 +30,13 @@ razy wcześniej, a na scenie trzymaj przed sobą `SCIAGA.md`.
 - Mów do sali, nie do rzutnika. Komendę wklejasz, patrzysz na ludzi, potem komentujesz wynik.
 - Po każdym poleceniu zrób sekundę przerwy, zanim zaczniesz mówić. Ludzie muszą zobaczyć wynik.
 - Nie czytaj wyjścia terminala na głos linijka po linijce. Powiedz, co z niego wynika.
+- Celem jest zaznajomienie, nie szkolenie. Jeśli łapiesz się na tłumaczeniu pola z YAML-a,
+  którego nie ma na ekranie — skracaj i idź dalej.
 - Jeśli coś się sypie, nie debuguj przy publiczności. Masz gotowe zdania w ostatniej sekcji.
 
 ---
 
-## 1 · Problem — 0:00 → 1:00
+## 1 · Jakie problemy to rozwiązuje — 0:00 → 1:00
 
 [Pusty terminal na rzutniku. Nic nie klikasz. Patrzysz na salę.]
 
@@ -33,20 +50,21 @@ co dokładnie w tej chwili stoi na produkcji.
 Do tego każdy programista musi mieć poświadczenia do klastra, bo każdy czasem coś wdraża.
 Nie ma historii zmian. Nie ma czegoś takiego jak „wróćmy do stanu sprzed godziny".
 
-[Pauza. To jest moment, w którym sala ma poczuć problem.]
+[Pauza. To jest moment, w którym sala ma poczuć problem. Wymień cztery problemy na palcach —
+sala je zapamięta, a w punkcie 8 do nich wrócisz.]
+
+Cztery problemy: nie wiadomo, co stoi na produkcji; ręczne zmiany nie zostawiają śladu;
+poświadczenia ma każdy; nie ma wycofania.
 
 GitOps odwraca kierunek tego procesu. Nikt nie wypycha zmian do klastra. Stan docelowy
 opisuje repozytorium Git, a narzędzie zainstalowane w klastrze samo po ten stan sięga
 i pilnuje, żeby klaster się z nim zgadzał.
 
-Narzędziem, które pokażę, jest Argo CD. To projekt CNCF na poziomie Graduated,
-czyli najwyższym — razem z Kubernetesem, Prometheusem i Helmem.
-
 ---
 
-## 2 · Argo CD jest operatorem — 1:00 → 1:45
+## 2 · Czym to jest i gdzie się tego używa — 1:00 → 2:00
 
-[Teraz pierwsza komenda.]
+[Pierwsza komenda.]
 
 ```
 kubectl get crd | grep argoproj
@@ -62,34 +80,41 @@ Definitions — rozszerzenia API Kubernetesa, których w czystej instalacji nie 
 kubectl get pods -n argocd
 ```
 
-A tutaj kontrolery, które tych obiektów pilnują. Najważniejszy jest
-`argocd-application-controller` — to on porównuje repozytorium z klastrem.
+A tutaj kontrolery, które tych obiektów pilnują. Własne typy zasobów plus kontroler
+to definicja wzorca operatora. Dlatego Argo CD jest na naszej liście tematów.
 
-Własne typy zasobów plus kontroler, który je obserwuje, to dokładnie definicja wzorca
-operatora. Dlatego Argo CD jest na naszej liście tematów.
+[Teraz druga połowa punktu — gdzie się tego faktycznie używa. Bez komend, 25 sekund.]
+
+Gdzie się tego używa w praktyce. Argo CD stoi na końcu potoku dostarczania oprogramowania:
+potok CI buduje obraz i wypycha go do rejestru, a od tego miejsca wdrożeniem zajmuje się
+już Argo CD. Typowe zastosowania to jeden zespół platformowy obsługujący wiele zespołów
+produktowych, środowiska `dev`, `staging` i `prod` opisane w osobnych katalogach tego samego
+repozytorium, oraz firmy, które mają nie jeden klaster, tylko kilkanaście — bo wtedy
+klikanie w każdym z osobna przestaje być możliwe.
+
+To projekt CNCF na poziomie Graduated, czyli najwyższym — tym samym co Kubernetes,
+Prometheus czy Helm. Używają go między innymi Intuit, skąd projekt pochodzi, oraz Red Hat,
+który dostarcza go w OpenShift pod nazwą OpenShift GitOps.
 
 ---
 
-## 3 · Obiekt Application — 1:45 → 2:45
+## 3 · Obiekt Application — 2:00 → 3:00
 
 ```
 cat demo-app.yaml
 ```
 
-[Wskazujesz palcem kolejne pola na ekranie, mówiąc o nich.]
+[Wskazujesz palcem kolejne pola na ekranie, mówiąc o nich. Nie czytaj całego pliku.]
 
 To nie jest Deployment ani Service. To obiekt typu `Application`, który istnieje tylko
 dlatego, że Argo CD dołożył go do API.
-
-W środku są cztery rzeczy warte uwagi.
 
 `repoURL` i `path` mówią, skąd brać stan docelowy — z mojego repozytorium konfiguracji,
 z katalogu `app`.
 
 `selfHeal: true` to zgoda na cofanie ręcznych zmian w klastrze. Za chwilę to wykorzystam.
 
-`prune: true` to zgoda na kasowanie zasobów, które zniknęły z repozytorium. Bez tego
-usunięcie pliku z Gita nic by nie zrobiło.
+`prune: true` to zgoda na kasowanie zasobów, które zniknęły z repozytorium.
 
 `CreateNamespace=true` oznacza, że Argo CD sam utworzy brakujący namespace.
 
@@ -106,53 +131,76 @@ polecenie, które nie opisuje aplikacji — opisuje, gdzie szukać jej opisu.
 
 ---
 
-## 4 · Interfejs graficzny — 2:45 → 3:45
+## 4 · Interfejs graficzny — 3:00 → 3:45
 
 [Przełączasz na przeglądarkę. Kafel `kontenerki`, wejście w drzewo zasobów.]
 
 To jest to samo wdrożenie widziane od strony Argo CD. Widać pełne drzewo: obiekt
-Application, pod nim Deployment, pod nim ReplicaSet, a na końcu konkretne pody i Service.
+Application, pod nim Deployment, pod nim ReplicaSet, a na końcu pody i Service.
 
-Argo CD pokazuje dwa niezależne stany każdego zasobu.
+Argo CD pokazuje dwa niezależne stany każdego zasobu. Serduszko to kondycja — czy pody
+wstały i przechodzą próby gotowości. Ptaszek to zgodność z repozytorium. Te dwa stany mogą
+być różne i to jest cała istota tego narzędzia.
 
-Serduszko to kondycja — czy pody wstały, czy przechodzą próby gotowości.
-
-Ptaszek to zgodność z repozytorium — czy to, co stoi w klastrze, odpowiada temu,
-co jest w Git. Te dwa stany mogą być różne i to jest cała istota tego narzędzia.
-
-[Jeśli masz czas, kliknij w pojedynczy pod i pokaż manifest albo logi.]
-
-Warto wiedzieć, że Argo CD nie jest jedyny. Drugim dojrzałym projektem GitOps w CNCF jest
-Flux i robi w zasadzie to samo. Główna różnica praktyczna jest taka, że Flux nie ma
-wbudowanego interfejsu graficznego — konfiguruje się go i obserwuje z wiersza poleceń.
+Drugim dojrzałym projektem GitOps w CNCF jest Flux i robi w zasadzie to samo. Główna różnica
+praktyczna: Flux nie ma wbudowanego interfejsu, konfiguruje się go wyłącznie plikami.
 
 ---
 
-## 5 · Klient wiersza poleceń — 3:45 → 4:30
+## 5 · Klient wiersza poleceń — 3:45 → 5:00
 
-[Wracasz do terminala.]
+[To jest punkt, o który prowadzący prosił wprost. Nie skracaj go. Wracasz do terminala.]
+
+Teraz klient wiersza poleceń, bo Argo CD to nie tylko ta kolorowa strona.
+
+```
+argocd version --short
+```
+
+Klient nazywa się po prostu `argocd`, instaluje się go z Homebrew albo jako jeden plik
+binarny z wydania na GitHubie. Rozmawia z tym samym serwerem, co przeglądarka, przez gRPC —
+czyli nie obchodzi Kubernetesa bokiem, tylko korzysta z API Argo CD.
+
+[Logowanie pokaż tylko, jeśli masz je już wykonane i chcesz pokazać polecenie w historii.
+Na scenie go nie wykonuj — ekran wtedy prosi o hasło.]
+
+Logowanie wygląda tak: `argocd login`, adres serwera, użytkownik i hasło albo token.
+W firmie w tym miejscu wchodzi logowanie przez dostawcę tożsamości.
 
 ```
 argocd app list
 ```
 
-To samo, co przed chwilą w przeglądarce, tylko w jednej linii.
+Lista wszystkich aplikacji z ich stanem synchronizacji i kondycją — to samo, co kafle
+w przeglądarce, tylko w jednej linii.
 
 ```
 argocd app get kontenerki
 ```
 
-Tu widać stan synchronizacji, kondycję, adres repozytorium i listę zasobów, którymi
-ta aplikacja zarządza.
+Szczegóły jednej aplikacji: repozytorium, ścieżka, rewizja i lista wszystkich zasobów,
+którymi ta aplikacja zarządza.
 
-Interfejs graficzny jest dla ludzi, a klient `argocd` dla automatów. Tym poleceniem
-sprawdza się w potoku CI, czy wdrożenie faktycznie doszło do skutku, zanim potok pójdzie dalej.
+```
+argocd app logs kontenerki --tail 5
+```
+
+[To zwykle robi największe wrażenie — pokaż, że logi lecą bez użycia kubectl.]
+
+I rzecz, która bywa zaskoczeniem: logi aplikacji przez Argo CD, bez `kubectl` i bez dostępu
+do klastra. Programista dostaje dostęp do swojej aplikacji w Argo CD i tyle mu wystarczy —
+nie musi mieć poświadczeń do klastra. To jest odpowiedź na trzeci problem z mojej listy.
+
+Do czego to służy poza wygodą. Po pierwsze, do potoków CI: po wdrożeniu odpala się
+`argocd app wait` i potok czeka, aż aplikacja faktycznie będzie zdrowa, zanim pójdzie dalej.
+Po drugie, do skryptów — stan dziesięciu aplikacji sprawdza się jedną pętlą, a nie dziesięcioma
+kliknięciami. Interfejs graficzny jest dla ludzi, klient dla automatów.
 
 ---
 
-## 6 · Pętla GitOps — 4:30 → 6:00
+## 6 · Pętla GitOps — 5:00 → 6:30
 
-[To jest najważniejszy punkt wystąpienia. Nie spiesz się tutaj.]
+[Najważniejszy punkt wystąpienia. Nie spiesz się tutaj.]
 
 Teraz najważniejsza rzecz. Najpierw sprawdźmy, co aplikacja odpowiada w tej chwili.
 
@@ -180,12 +228,10 @@ git -C "$AD" push
 
 [Przełącz na przeglądarkę. Kliknij Refresh.]
 
-Argo CD domyślnie odpytuje repozytorium co trzy minuty, a w prawdziwym wdrożeniu
-podpina się webhook z GitHuba. Ja klikam Refresh, żeby nie czekać na scenie.
+Argo CD domyślnie odpytuje repozytorium co trzy minuty, a w prawdziwym wdrożeniu podpina się
+webhook z GitHuba i reaguje natychmiast. Ja klikam Refresh, żeby nie czekać na scenie.
 
 [Pokaż, jak powstaje nowy ReplicaSet, a stare pody znikają. Pokaż numer rewizji.]
-
-Widać wymianę podów i nowy identyfikator commitu przy aplikacji.
 
 ```
 kubectl exec -n kontenerki curlbox -- curl -s http://kontenerki
@@ -198,7 +244,7 @@ Nic poza tym się nie wydarzyło. To jest cała pętla GitOps.
 
 ---
 
-## 7 · Samonaprawa — 6:00 → 7:00
+## 7 · Samonaprawa — 6:30 → 7:15
 
 [Drugi najważniejszy punkt. Tego kubectl sam nie potrafi.]
 
@@ -214,15 +260,16 @@ W normalnym klastrze w tym miejscu zaczyna się awaria i telefon do dyżurnego.
 
 [Zasób wraca po kilku sekundach.]
 
-I wrócił. Kontroler zauważył rozbieżność między repozytorium a stanem klastra
-i odtworzył zasób. Nikt nie wydał polecenia `kubectl apply`, nikt nie dostał powiadomienia.
+I wrócił. Kontroler zauważył rozbieżność między repozytorium a stanem klastra i odtworzył
+zasób. Nikt nie wydał polecenia `kubectl apply`. To działa, bo w obiekcie Application
+ustawiłem `selfHeal: true`.
 
-To działa, bo w obiekcie Application ustawiłem `selfHeal: true`. I to jest rzecz, której
-sam `kubectl` nie potrafi w ogóle — `kubectl` wykonuje polecenia, a nie pilnuje stanu.
+To jest rzecz, której sam `kubectl` nie potrafi w ogóle — `kubectl` wykonuje polecenia,
+a nie pilnuje stanu.
 
 ---
 
-## 8 · Wycofanie wersji — 7:00 → 7:45
+## 8 · Wycofanie wersji — 7:15 → 8:00
 
 ```
 argocd app history kontenerki
@@ -230,8 +277,9 @@ argocd app history kontenerki
 
 Każda synchronizacja jest zapisana razem z identyfikatorem commitu, z którego powstała.
 
-Spróbuję teraz wycofać wdrożenie klientem. [Zapowiedz, że to się nie uda — inaczej sala
-pomyśli, że coś zepsułeś.] To polecenie celowo zakończy się błędem.
+[Zapowiedz, że następne polecenie celowo się nie uda — inaczej sala pomyśli, że coś zepsułeś.]
+
+Spróbuję teraz wycofać wdrożenie klientem. To polecenie zakończy się błędem i o to chodzi.
 
 ```
 argocd app rollback kontenerki 0
@@ -256,29 +304,34 @@ kubectl exec -n kontenerki curlbox -- curl -s http://kontenerki
 
 [Wynik: `Hello from container! Version 2.0`]
 
-Wersja druga wróciła. I zwróćcie uwagę, czym to wycofanie jest: nowym commitem, a nie
-skasowaniem historii. Widać, kto cofnął, kiedy i co dokładnie. To jest odpowiedź na brak
-historii i brak odwrotu, od którego zacząłem.
+[Tu domykasz klamrę z punktu 1 — wróć do czterech problemów.]
+
+Wersja druga wróciła. I zwróćcie uwagę, czym jest to wycofanie: nowym commitem, a nie
+skasowaniem historii. Widać, kto cofnął, kiedy i co dokładnie.
+
+To zamyka listę z początku. Co stoi na produkcji — widać w repozytorium i w interfejsie.
+Ręczne zmiany — cofane same. Poświadczenia — tylko dla Argo CD, reszta przez jego API.
+Wycofanie — jedno polecenie Gita.
 
 ---
 
-## 9 · Z czym się łączy — 7:45 → 9:00
+## 9 · Z czym to się łączy — 8:00 → 9:00
 
 [Bez komend, same hasła. Po jednym zdaniu na każde, nie rozwijaj.]
 
-Na koniec, gdzie Argo CD stoi w większej całości.
+Na koniec, z czym Argo CD się łączy.
 
 **Helm i Kustomize** — Argo CD czyta je prosto z repozytorium, nie trzeba niczego
 renderować wcześniej we własnym potoku.
 
 **SSO i RBAC** — logowanie przez firmowego dostawcę tożsamości, uprawnienia nadawane
-na poziomie projektu i klastra. To rozwiązuje problem poświadczeń u każdego programisty.
+na poziomie projektu i klastra.
 
 **Vault i External Secrets** — sekrety nie leżą w repozytorium, Argo CD pobiera je
 dopiero w momencie synchronizacji.
 
 **Argo CD Image Updater** — sam wykrywa nowy obraz w rejestrze i commituje podbity tag
-do repozytorium konfiguracji. To zastąpiłoby ręczną zmianę, którą pokazałem w pętli GitOps.
+do repozytorium konfiguracji. To zastąpiłoby ręczną zmianę z punktu szóstego.
 
 **Backstage** — portal dla programisty. Argo CD wdraża, Backstage pokazuje, co i gdzie stoi.
 Razem tworzą wewnętrzną platformę developerską.
@@ -286,8 +339,7 @@ Razem tworzą wewnętrzną platformę developerską.
 **ApplicationSet** — jedna instancja Argo CD wdraża do dziesiątek klastrów, a obiekty
 Application generują się z szablonu.
 
-[Ostatnie zdanie. Powiedz je i przestań mówić — nie dopowiadaj „to tyle", „dziękuję za uwagę"
-wymówione w trakcie zbierania kartek brzmi gorzej niż cisza.]
+[Ostatnie zdanie. Powiedz je i przestań mówić.]
 
 Argo CD to operator, który pilnuje, żeby klaster wyglądał tak, jak repozytorium.
 Cała reszta to szczegóły konfiguracji.
@@ -311,17 +363,21 @@ W tym demo tak, żeby było widać, co się dzieje. W praktyce robi to Argo CD I
 albo potok CI, który commituje nowy tag do repozytorium konfiguracji.
 
 **Dlaczego dwa repozytoria?**
-Jedno z kodem aplikacji i Dockerfile, drugie z manifestami. Zmiana konfiguracji nie
-uruchamia wtedy budowania obrazu, a historia wdrożeń jest osobno od historii kodu.
+Jedno z kodem aplikacji i Dockerfile, drugie z manifestami. Zmiana konfiguracji nie uruchamia
+wtedy budowania obrazu, a historia wdrożeń jest osobno od historii kodu.
 
 **Flux czy Argo CD?**
 Oba Graduated w CNCF, oba robią to samo. Argo CD ma interfejs graficzny i jest wygodniejszy,
-gdy na klaster patrzy wiele osób. Flux jest lżejszy i lepiej składa się z innymi narzędziami
+gdy na klaster patrzy wiele osób. Flux jest lżejszy i lepiej składa się z narzędziami
 w podejściu czysto plikowym.
 
 **Ile to kosztuje zasobów?**
 W tym demo cały Argo CD to siedem podów na jednym węźle kind. W produkcji skalują się
 głównie kontroler i serwer repozytoriów.
+
+**Czy programista musi mieć dostęp do klastra?**
+Nie i o to chodzi. Dostaje konto w Argo CD z uprawnieniami do swoich aplikacji — widzi stan,
+czyta logi, może wymusić synchronizację. Poświadczeń do Kubernetesa nie dostaje wcale.
 
 ---
 
@@ -334,5 +390,6 @@ Nie debuguj przy publiczności. Masz dwa wyjścia: jedno kliknięcie albo zdanie
 | Synchronizacja stoi | **Refresh**, potem **Sync** | „Argo CD domyślnie odpytuje repozytorium co trzy minuty, wymuszam odświeżenie" |
 | Pod w `ImagePullBackOff` | nic | „Rejestr nie odpowiada, pokażę to na stanie bieżącym" i przechodzisz do punktu 7 |
 | `kubectl` szuka `localhost:8080` | `kubectl config use-context kind-argocd-demo` | nic, pisz dalej |
+| Klient mówi `token is expired` | `argocd login localhost:8080 --username admin --password "$PW" --insecure` | „Sesja wygasła, loguję się ponownie" |
 | Interfejs nie odpowiada | sprawdź okno z `kubectl port-forward` | „Przekierowanie portu padło, wracam do wiersza poleceń" |
 | Wszystko leży | zostaw terminal | kończ punktami 8 i 9 z samego mówienia — one nie wymagają działającego klastra |

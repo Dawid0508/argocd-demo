@@ -1,9 +1,10 @@
 # Ściąga na scenę — Argo CD
 
-Jedna kartka do trzymania przed sobą. Pełne zdania i warianty awaryjne: `RUNBOOK.md`.
+Jedna kartka do trzymania przed sobą. Pełne zdania: `SKRYPT.md`. Sprzęt: `RUNBOOK.md`, część A.
 
 **Teza całego wystąpienia:** *nie dotykam klastra — zmieniam commit, a klaster sam się dostosowuje.*
-Wszystko poniżej służy tylko temu jednemu zdaniu.
+
+**Cel:** zaznajomienie sali z narzędziem, nie szkolenie. Nie wchodź w szczegóły konfiguracji.
 
 ---
 
@@ -18,48 +19,48 @@ kubectl config set-context --current --namespace=kontenerki
 | Sprawdź | Ma być |
 |---|---|
 | Klaster | `kind-argocd-demo`, jedyny uruchomiony |
-| `kubectl port-forward` | własne okno terminala, działa |
-| Przeglądarka | zalogowana w Argo CD, kafel `kontenerki` widoczny |
+| `kubectl port-forward` | **własne okno terminala**, nie czyjaś sesja |
+| Przeglądarka | zalogowana, kafel `kontenerki` widoczny |
+| Klient `argocd` | `argocd app list` działa, token nie wygasł |
 | Repozytorium zdalne | na wersji **2.0** |
-| Commit z 3.0 | zrobiony lokalnie, **niewypchnięty** |
-| `curlbox` | `Running` w `kontenerki` |
+| Commit z 3.0 | lokalnie, **niewypchnięty** (`git status` = `ahead 1`) |
+| `curlbox` | `Running`, zwraca `Version 2.0` |
 | Czcionka w terminalu | powiększona do rzutnika |
 
 ---
 
-## Mapa czasu
+## Mapa czasu — 9:00
 
-| # | Punkt | Od–do | Rola |
+| # | Punkt | Od–do | Wymaganie prowadzącego |
 |---|---|---|---|
-| 1 | Problem | 0:00 – 1:00 | po co to w ogóle |
-| 2 | To operator | 1:00 – 1:45 | czym to jest technicznie |
-| 3 | Obiekt `Application` | 1:45 – 2:45 | jak się tego używa |
-| 4 | Interfejs | 2:45 – 3:45 | czym różni się od Fluxa |
-| 5 | Klient `argocd` | 3:45 – 4:30 | wymóg prowadzącego |
-| 6 | **Pętla GitOps** | 4:30 – 6:00 | **dowód tezy** |
-| 7 | **Samonaprawa** | 6:00 – 7:00 | **dowód tezy** |
-| 8 | Wycofanie | 7:00 – 7:45 | odpowiedź na punkt 1 |
-| 9 | Powiązania | 7:45 – 9:00 | gdzie to stoi w ekosystemie |
+| 1 | Problem | 0:00 – 1:00 | jakie problemy rozwiązuje |
+| 2 | Operator + gdzie się używa | 1:00 – 2:00 | gdzie się tego używa |
+| 3 | Obiekt `Application` | 2:00 – 3:00 | demo na żywo |
+| 4 | Interfejs | 3:00 – 3:45 | demo na żywo |
+| 5 | **Klient `argocd`** | 3:45 – 5:00 | **jakie jest CLI** |
+| 6 | **Pętla GitOps** | 5:00 – 6:30 | **dowód tezy** |
+| 7 | **Samonaprawa** | 6:30 – 7:15 | **dowód tezy** |
+| 8 | Wycofanie | 7:15 – 8:00 | domknięcie punktu 1 |
+| 9 | Powiązania | 8:00 – 9:00 | z czym się łączy |
 
 ---
 
 ## 1 · Problem — 0:00 → 1:00
 
-Terminal pusty. Nic nie klikasz, patrzysz na salę.
+Terminal pusty, nic nie klikasz.
 
-**Mówisz**
-- Ktoś robi `kubectl apply` ze swojego laptopa.
-- Po miesiącu nikt nie wie, co stoi na produkcji.
-- Ktoś poprawił coś ręcznie o drugiej w nocy — nigdzie tego nie ma.
-- Każdy programista ma poświadczenia do klastra.
-- Brak historii, brak odwrotu.
+**Cztery problemy — wymień na palcach, wrócisz do nich w punkcie 8**
+- nie wiadomo, co stoi na produkcji
+- ręczne zmiany nie zostawiają śladu
+- poświadczenia do klastra ma każdy
+- nie ma wycofania
 
-**Zdanie przejściowe (naucz się go na pamięć)**
-> GitOps odwraca kierunek: stan docelowy opisuje repozytorium, a narzędzie w klastrze samo po niego sięga.
+**Zdanie przejściowe, na pamięć**
+> GitOps odwraca kierunek: stan opisuje repozytorium, a narzędzie w klastrze samo po niego sięga.
 
 ---
 
-## 2 · To jest operator — 1:00 → 1:45
+## 2 · Operator + gdzie się używa — 1:00 → 2:00
 
 ```
 kubectl get crd | grep argoproj
@@ -67,24 +68,28 @@ kubectl get pods -n argocd
 ```
 
 **Mówisz**
-- Argo CD rejestruje własne typy zasobów: `applications`, `appprojects`, `applicationsets`.
-- Dokłada kontroler, który je obserwuje.
-- **CRD plus kontroler to wzorzec operatora** — stąd Argo CD na liście tematów.
+- Własne typy zasobów: `applications`, `appprojects`, `applicationsets`.
+- CRD plus kontroler = wzorzec operatora.
+
+**Gdzie się używa (25 sekund, bez komend)**
+- Na końcu potoku: CI buduje obraz, Argo CD wdraża.
+- Zespół platformowy obsługujący wiele zespołów produktowych.
+- `dev` / `staging` / `prod` jako katalogi jednego repozytorium.
+- Firmy z kilkunastoma klastrami — klikanie w każdym z osobna odpada.
+- CNCF Graduated. Powstało w Intuit, Red Hat sprzedaje to jako OpenShift GitOps.
 
 ---
 
-## 3 · Obiekt Application — 1:45 → 2:45
+## 3 · Obiekt Application — 2:00 → 3:00
 
 ```
 cat demo-app.yaml
 ```
 
-**Mówisz, wskazując linijki**
-- To nie Deployment — to typ, którego w czystym Kubernetesie nie ma.
-- `repoURL` + `path: app` — skąd brać stan docelowy.
-- `selfHeal: true` — zgoda na cofanie ręcznych zmian.
-- `prune: true` — zgoda na kasowanie tego, co zniknęło z repozytorium.
-- `CreateNamespace=true` — namespace powstanie sam.
+- `repoURL` + `path: app` — skąd brać stan docelowy
+- `selfHeal: true` — cofanie ręcznych zmian
+- `prune: true` — kasowanie tego, co zniknęło z repozytorium
+- `CreateNamespace=true` — namespace powstanie sam
 
 ```
 kubectl apply -f demo-app.yaml
@@ -92,153 +97,134 @@ kubectl get applications -n argocd
 kubectl get pods -n kontenerki
 ```
 
-**Puenta**
-> Jedno `apply`, a namespace `kontenerki` przed chwilą nie istniał.
+> Namespace `kontenerki` przed chwilą nie istniał.
 
 ---
 
-## 4 · Interfejs — 2:45 → 3:45
+## 4 · Interfejs — 3:00 → 3:45
 
 Przeglądarka → kafel `kontenerki` → drzewo zasobów.
 
-**Pokazujesz palcem**
-- Application → Deployment → ReplicaSet → Pody → Service.
-- Serduszko = kondycja. Ptaszek = zgodność z Gitem.
-- Zielone obwódki: `Healthy` i `Synced`.
-
-**Porównanie, o które zawsze ktoś pyta**
-> Flux robi dokładnie to samo i też jest w CNCF — ale nie ma wbudowanego interfejsu.
+- Application → Deployment → ReplicaSet → Pody → Service
+- Serduszko = kondycja. Ptaszek = zgodność z Gitem. Mogą się różnić — w tym rzecz.
+- Flux robi to samo i też jest w CNCF, ale nie ma interfejsu.
 
 ---
 
-## 5 · Klient wiersza poleceń — 3:45 → 4:30
+## 5 · Klient `argocd` — 3:45 → 5:00  ⭐ WYMÓG PROWADZĄCEGO
 
 ```
+argocd version --short
 argocd app list
 argocd app get kontenerki
+argocd app logs kontenerki --tail 5
 ```
 
 **Mówisz**
-- To samo, co w przeglądarce, tylko ze skryptu i z potoku CI.
-- Interfejs jest dla ludzi, klient dla automatów.
+- Klient `argocd`, z Homebrew albo jeden plik binarny z GitHuba.
+- Gada przez gRPC z tym samym serwerem, co przeglądarka — nie z API Kubernetesa.
+- Logowanie: `argocd login <adres>`, w firmie przez dostawcę tożsamości.
+- **Logi bez `kubectl`** — programista nie potrzebuje poświadczeń do klastra. To trzeci problem z punktu 1.
+- W CI: `argocd app wait` wstrzymuje potok, aż aplikacja będzie zdrowa.
+- Interfejs dla ludzi, klient dla automatów.
+
+*Nie loguj się na scenie — ekran poprosi o hasło.*
 
 ---
 
-## 6 · Pętla GitOps — 4:30 → 6:00  ⭐ NIE WYCINAJ
+## 6 · Pętla GitOps — 5:00 → 6:30  ⭐ NIE WYCINAJ
 
-**Krok 1 — stan wyjściowy**
 ```
 kubectl exec -n kontenerki curlbox -- curl -s http://kontenerki
 ```
-> `Hello from container! Version 2.0`
+> `Version 2.0`
 
-**Krok 2 — zmiana wyłącznie w repozytorium**
 ```
 git -C "$AD" show --stat HEAD
 git -C "$AD" push
 ```
 
-Powiedz **wyraźnie**, zanim klikniesz cokolwiek:
-> Zmieniłem jedną linię — tag obrazu. Klastra nie dotykam.
+Powiedz **wyraźnie**, zanim klikniesz: *zmieniam jedną linię, klastra nie dotykam.*
 
-**Krok 3 — przeglądarka, przycisk Refresh**
-Pokaż wymianę podów i nowy numer rewizji.
+Przeglądarka → **Refresh**. Pokaż wymianę podów i nowy numer rewizji.
+Dodaj: *odpytywanie co 3 minuty, w produkcji webhook — klikam, żeby nie czekać.*
 
-**Krok 4 — dowód**
 ```
 kubectl exec -n kontenerki curlbox -- curl -s http://kontenerki
 ```
-> `Hello from container! Version 3.0`
+> `Version 3.0`
 
-**Puenta całego wystąpienia**
-> Nowa wersja weszła na produkcję, bo zmienił się commit. Nic więcej się nie wydarzyło.
+**Puenta:** nowa wersja weszła, bo zmienił się commit. Nic więcej.
 
 ---
 
-## 7 · Samonaprawa — 6:00 → 7:00  ⭐ NIE WYCINAJ
+## 7 · Samonaprawa — 6:30 → 7:15  ⭐ NIE WYCINAJ
 
 ```
 kubectl delete deployment kontenerki -n kontenerki
 ```
 
-> Symuluję awarię: ktoś wszedł na produkcję i skasował zasób ręcznie.
+Przeglądarka — zasób wraca w kilka sekund.
 
-Przełącz na przeglądarkę. Zasób wraca w kilka sekund.
+- Kontroler zobaczył rozbieżność i odtworzył zasób, bez `kubectl apply`.
+- Tego `kubectl` nie umie w ogóle: wykonuje polecenia, nie pilnuje stanu.
 
-**Mówisz**
-- Kontroler zobaczył rozbieżność repozytorium ↔ klaster i odtworzył zasób.
-- Nikt nie wydał `kubectl apply`.
-- To jest ta część, której zwykły `kubectl` nie umie w ogóle.
-
-*Gdyby zawisło:* **Refresh**, potem **Sync**. Nie mów „w ułamek sekundy" — samonaprawa ma własny czas zwłoki.
+*Gdyby zawisło:* **Refresh**, potem **Sync**.
 
 ---
 
-## 8 · Wycofanie — 7:00 → 7:45
+## 8 · Wycofanie — 7:15 → 8:00
 
 ```
 argocd app history kontenerki
-```
-> Każda synchronizacja zapisana razem z identyfikatorem commitu.
-
-**Teraz celowo nieudane polecenie — zapowiedz, że tak ma być:**
-```
 argocd app rollback kontenerki 0
 ```
-```
-rollback cannot be initiated when auto-sync is enabled
-```
+> celowy błąd: `rollback cannot be initiated when auto-sync is enabled` — **zapowiedz go**
 
-**Mówisz**
-- Argo CD odmawia i ma rację: automatyczna synchronizacja i tak przywróciłaby stan z repozytorium.
-- Źródłem prawdy jest Git, więc wycofanie też idzie przez Git.
+Argo CD odmawia, bo i tak przywróciłby stan z repozytorium. Źródłem prawdy jest Git.
 
 ```
 git -C "$AD" revert --no-edit HEAD
 git -C "$AD" push
 ```
 
-**Domknięcie klamry z punktu 1**
-> Wycofanie to nowy commit, nie skasowana historia. Widać kto, kiedy i co dokładnie cofnął.
-
-*Jeśli ktoś dopyta:* `argocd app rollback` działa przy aplikacjach **bez** automatycznej synchronizacji.
+**Domknij klamrę — cztery problemy z punktu 1**
+co stoi na produkcji → widać · ręczne zmiany → cofane · poświadczenia → tylko Argo CD · wycofanie → jeden commit
 
 ---
 
-## 9 · Z czym się łączy — 7:45 → 9:00
-
-Bez komend, same hasła — po jednym zdaniu na każde.
+## 9 · Z czym się łączy — 8:00 → 9:00
 
 | Narzędzie | Jedno zdanie |
 |---|---|
-| Helm, Kustomize | Argo CD czyta je prosto z repozytorium, nic nie renderujesz wcześniej |
-| SSO i RBAC | logowanie dostawcą tożsamości firmy, uprawnienia per projekt i klaster |
-| Vault, External Secrets | sekrety nie leżą w Git, dociągane przy synchronizacji |
-| Image Updater | sam podbija tag w repozytorium — zastąpiłby ręczny krok z punktu 6 |
-| Backstage | Argo CD wdraża, Backstage pokazuje — razem platforma developerska |
+| Helm, Kustomize | czytane prosto z repozytorium, nic nie renderujesz wcześniej |
+| SSO i RBAC | dostawca tożsamości firmy, uprawnienia per projekt i klaster |
+| Vault, External Secrets | sekrety poza Gitem, dociągane przy synchronizacji |
+| Image Updater | sam podbija tag — zastąpiłby ręczny krok z punktu 6 |
+| Backstage | Argo CD wdraża, Backstage pokazuje — platforma developerska |
 | ApplicationSet | jedna instancja, dziesiątki klastrów, obiekty z szablonu |
 
-**Ostatnie zdanie — powiedz je i przestań mówić**
-> Argo CD to operator, który pilnuje, żeby klaster wyglądał tak, jak repozytorium. Cała reszta to szczegóły konfiguracji.
+**Ostatnie zdanie — powiedz i przestań mówić**
+> Argo CD to operator, który pilnuje, żeby klaster wyglądał tak, jak repozytorium. Reszta to szczegóły konfiguracji.
 
 ---
 
 ## Gdy czasu zabraknie
 
-Tnij **w tej kolejności**: `9` → `8` → skróć `5` i `2`.
+Tnij **w tej kolejności**: `9` → `8` → skróć `4` i `2`.
 
-Punkty **1, 3, 4, 6, 7** zostają zawsze. Bez 6 i 7 nie ma dowodu tezy — reszta jest wtedy opowieścią o kolorowym interfejsie.
+Zostają zawsze: **1, 3, 5, 6, 7**. Punkt 5 to wprost wymóg prowadzącego, 6 i 7 to jedyny dowód tezy.
 
 ## Gdy coś padnie
 
 | Objaw | Ruch |
 |---|---|
 | Synchronizacja stoi | **Refresh**, potem **Sync** |
-| Pod w `ImagePullBackOff` | `kubectl describe pod -n kontenerki <nazwa>` |
+| Pod w `ImagePullBackOff` | nie debuguj, przejdź do punktu 7 |
 | `kubectl` szuka `localhost:8080` | `kubectl config use-context kind-argocd-demo` |
-| Interfejs nie odpowiada | sprawdź okno z `kubectl port-forward` |
-| `curl` nie odpowiada | `kubectl get pod curlbox -n kontenerki` |
-| Nic nie działa, czas leci | mów dalej po punktach z przeglądarki, nie debuguj na scenie |
+| `token is expired` | `argocd login localhost:8080 --username admin --password "$PW" --insecure` |
+| Interfejs nie odpowiada | sprawdź okno z `port-forward` |
+| Wszystko leży | punkty 8 i 9 dowozisz samym mówieniem |
 
 ## Po zajęciach
 
