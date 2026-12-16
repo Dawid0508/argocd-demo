@@ -24,7 +24,8 @@ kubectl config set-context --current --namespace=kontenerki
 | Hasło do Argo CD | nigdzie na ekranie, nie loguj się przy ludziach |
 | `argocd app list` | działa, token nie wygasł |
 | Repozytorium | na **2.0**, commit z 3.0 lokalnie, `git status` = `ahead 1` |
-| `curlbox` | `Running`, zwraca `Version 2.0` |
+| Namespace `kontenerki` | **nie istnieje** — `kubectl get ns kontenerki` ma dać `NotFound`, punkt 3 tworzy go na żywo |
+| Aplikacja `kontenerki-staging` | `Synced`/`Healthy`, stoi i jej nie ruszasz |
 
 Udostępniaj **pojedyncze okno**, nie cały pulpit. Mniej wpadek.
 
@@ -83,6 +84,18 @@ kubectl apply -f demo-app.yaml
 kubectl get applications -n argocd
 kubectl get pods -n kontenerki
 ```
+
+Namespace i pody powstają na żywo — to ma być widać. Jeśli `get pods` zwróci
+`No resources found`, odczekaj 3 sekundy i wpisz drugi raz.
+
+Zaraz po tym, bez zapowiedzi, postaw pod do `curl`. Nikt nie pyta, co to jest:
+
+```
+kubectl run curlbox -n kontenerki --image=curlimages/curl:8.11.1 --restart=Never --command -- sleep 86400
+```
+
+Jeśli wyskoczy `namespaces "kontenerki" not found`, Argo CD jeszcze nie zdążył —
+odczekaj 3 sekundy i wpisz drugi raz.
 
 ---
 
@@ -226,6 +239,7 @@ cat demo-app.yaml
 kubectl apply -f demo-app.yaml
 kubectl get applications -n argocd
 kubectl get pods -n kontenerki
+kubectl run curlbox -n kontenerki --image=curlimages/curl:8.11.1 --restart=Never --command -- sleep 86400
                                       # przeglądarka: drzewo zasobów
 argocd version --short
 argocd app list
@@ -257,7 +271,7 @@ kubectl exec -n kontenerki curlbox -- curl -s http://kontenerki
 | `localhost:8080 connection refused` | `kubectl config use-context kind-argocd-demo` | nie |
 | Interfejs nie odpowiada | sprawdź okno z `port-forward`, odpal na nowo | skiń na mówiącego, on przechodzi dalej |
 | Pod w `ImagePullBackOff` | nic, idź do punktu 7 | skiń na mówiącego |
-| `curl` nie odpowiada | `kubectl get pod curlbox -n kontenerki` | nie |
+| `curl` nie odpowiada | `kubectl get pod curlbox -n kontenerki`, w razie czego postaw go jeszcze raz | nie |
 
 Hasło pod ręką, ale **nie na ekranie**:
 

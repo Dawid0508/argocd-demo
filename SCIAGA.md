@@ -24,7 +24,8 @@ kubectl config set-context --current --namespace=kontenerki
 | Klient `argocd` | `argocd app list` działa, token nie wygasł |
 | Repozytorium zdalne | na wersji **2.0** |
 | Commit z 3.0 | lokalnie, **niewypchnięty** (`git status` = `ahead 1`) |
-| `curlbox` | `Running`, zwraca `Version 2.0` |
+| Namespace `kontenerki` | **nie istnieje** — punkt 3 tworzy go na żywo |
+| `kontenerki-staging` | stoi `Synced`/`Healthy`, nie ruszasz |
 | Czcionka w terminalu | powiększona do rzutnika |
 
 ---
@@ -95,9 +96,12 @@ cat demo-app.yaml
 kubectl apply -f demo-app.yaml
 kubectl get applications -n argocd
 kubectl get pods -n kontenerki
+kubectl run curlbox -n kontenerki --image=curlimages/curl:8.11.1 --restart=Never --command -- sleep 86400
 ```
 
 > Namespace `kontenerki` przed chwilą nie istniał.
+
+*Ostatnia komenda to pod do `curl`, potrzebny w punkcie 6. Nie komentuj go.*
 
 ---
 

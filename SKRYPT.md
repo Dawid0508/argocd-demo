@@ -122,9 +122,11 @@ z katalogu `app`.
 kubectl apply -f demo-app.yaml
 kubectl get applications -n argocd
 kubectl get pods -n kontenerki
+kubectl run curlbox -n kontenerki --image=curlimages/curl:8.11.1 --restart=Never --command -- sleep 86400
 ```
 
-[Pauza na wynik.]
+[Pauza na wynik. Ostatnia komenda stawia pod pomocniczy do `curl`, potrzebny w punkcie 6 —
+nie komentuj go, nikt o niego nie zapyta.]
 
 Namespace `kontenerki` przed chwilą nie istniał, a aplikacja już się wdraża. Wydałem jedno
 polecenie, które nie opisuje aplikacji — opisuje, gdzie szukać jej opisu.
