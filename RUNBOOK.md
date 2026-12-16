@@ -211,6 +211,8 @@ cat demo-app.yaml
 kubectl apply -f demo-app.yaml
 kubectl get applications -n argocd
 kubectl get pods -n kontenerki
+
+kubectl run curlbox -n kontenerki --image=curlimages/curl:8.11.1 --restart=Never --command -- sleep 86400
 ```
 
 > Namespace `kontenerki` przed chwilą nie istniał.
